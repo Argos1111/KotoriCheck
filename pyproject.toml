@@ -1,0 +1,35 @@
+[project]
+name = "kotoricheck"
+version = "0.2.0"
+description = "国産AI×マルチエンジン 音声文字起こし・照合ツール"
+readme = "README.md"
+license = { file = "LICENSE" }
+authors = [{ name = "Keach Inoue" }]
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "httpx>=0.28.0",
+    "pydantic>=2.10.0",
+    "pydantic-settings>=2.6.0",
+    "pyyaml>=6.0.2",
+    "aiosqlite>=0.20.0",
+    "rapidfuzz>=3.10.0",
+    "sudachipy>=0.6.9",
+    "sudachidict-core>=20241021",
+    "numpy>=2.1.0",
+    "python-multipart>=0.0.18",
+    "python-dotenv>=1.0.1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.24.0",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["backend/tests"]
+pythonpath = ["backend"]

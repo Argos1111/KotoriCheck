@@ -1,0 +1,15 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+data/
+*.db
+*.wav
+*.mp3
+*.mp4
+node_modules/
+dist/
+*.tsbuildinfo
+*.log
+.DS_Store

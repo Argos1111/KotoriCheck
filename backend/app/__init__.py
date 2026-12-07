@@ -1,0 +1,1 @@
+"""KotoriCheck backend package."""

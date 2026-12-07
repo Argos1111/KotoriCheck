@@ -1,0 +1,211 @@
+# KotoriCheck — 国産AI×マルチエンジン 音声文字起こし・照合ツール 設定ファイル
+# 実際のAPIキー・ローカルURLの上書きは .env に記載してください。
+
+app:
+  data_dir: "./data"
+  sqlite_path: "./data/factcheck.db"
+  default_sensitivity_profile: "public_open"
+  ffmpeg_bin: "ffmpeg"
+  ffprobe_bin: "ffprobe"
+  asr_max_concurrency: 3
+  whisper_pass1_mode: "chunked_30s"
+
+# ASRプロバイダ定義
+asr_providers:
+  whisperx:
+    display_name: "ローカル WhisperX (RTX 4090 / 話者分離付)"
+    adapter: "whisperx"
+    base_url: "${WHISPERX_BASE_URL:-http://127.0.0.1:8005/v1}"
+    api_key_env: "WHISPERX_API_KEY"
+    model: "${WHISPERX_MODEL:-whisperx-large-v3-turbo}"
+    timeout_sec: 600
+    enabled: true
+    capabilities:
+      supports_verbose_json: true
+      supports_word_timestamps: true
+      supports_segment_timestamps: true
+      supports_diarization: true
+      anchor_priority: 1                   # 最優先アンカー（話者分離＋ミリ秒word時刻）
+      supports_keywords: false
+      supports_prompt: false
+      max_duration_sec: 7200
+      max_file_mb: 500
+      required_format: "wav_16k_mono_16bit"
+    data_policy:
+      origin_axis: "overseas_open_model"   # OpenAI Whisper + pyannote オープンモデル
+      execution_axis: "local"              # ローカル RTX 4090 (Windows CUDA)
+      cross_border_transfer: false
+      plan_tier: "local"
+      retention: false
+      training_use: false
+      pii_allowed: true
+      third_party_copyright_allowed: true
+      notes: "完全ローカル完結・無料・話者分離対応。オフライン時は自動で Haas アンカーへフォールバック。"
+
+  haas:
+    display_name: "ローカル Haas-ja"
+    adapter: "haas"
+    base_url: "${HAAS_BASE_URL:-http://127.0.0.1:8001/v1}"
+    api_key_env: "HAAS_API_KEY"
+    model: "${HAAS_MODEL:-haas-ja-v1.0}"
+    timeout_sec: 300
+    enabled: true
+    capabilities:
+      supports_verbose_json: true
+      supports_word_timestamps: true
+      supports_segment_timestamps: true
+      supports_diarization: false
+      anchor_priority: 2                   # WhisperX 非稼働時のフォールバックアンカー
+      supports_keywords: false
+      supports_prompt: false
+      max_duration_sec: 360
+      max_file_mb: 12
+      required_format: "wav_16k_mono_16bit"
+    data_policy:
+      origin_axis: "domestic_model"        # 国産モデル (Third Intelligence)
+      execution_axis: "local"              # 完全ローカル (BC-250等)
+      cross_border_transfer: false
+      plan_tier: "local"
+      retention: false
+      training_use: false
+      pii_allowed: true
+      third_party_copyright_allowed: true
+      notes: "TDT/KDA系・無音幻聴耐性が高い独立1票。WhisperX導入後はアンカー役から解放され幻聴監視を担当。"
+
+  sarashina_asr:
+    display_name: "Sarashina3.2 ASR"
+    adapter: "sarashina_asr"
+    base_url: "${SARASHINA_BASE_URL:-https://api.sarashina.ai/v1}"
+    api_key_env: "SARASHINA_API_KEY"
+    model: "sarashina3.2-asr"
+    timeout_sec: 120
+    enabled: true
+    capabilities:
+      supports_verbose_json: false
+      supports_word_timestamps: false
+      supports_segment_timestamps: false
+      supports_keywords: true
+      max_keywords: 200
+      max_keyword_chars: 64
+      supports_biasing_threshold: true
+      supports_prompt: false
+      max_duration_sec: 59                 # 上限60秒に対する安全上限
+      max_file_mb: 20
+      required_format: "wav_16k_mono_16bit"
+    data_policy:
+      origin_axis: "domestic_model"        # 国産モデル (SB Intuitions)
+      execution_axis: "domestic_cloud"     # 国内クラウド
+      cross_border_transfer: false
+      plan_tier: "free_beta"               # 有償契約切替時は "paid" へ更新
+      retention: true
+      training_use: true                   # 無償ベータは学習オプトアウト不可
+      pii_allowed: false
+      third_party_copyright_allowed: false # 無償ベータでの放送/配信著作物投入を自動ブロック
+      notes: "実データ投入前に最新利用規約原文を確認すること。有償移行時は plan_tier / training_use 等を更新。"
+
+# LLMプロバイダ定義
+llm_providers:
+  local_llmjp:
+    display_name: "ローカル LLM-jp 4.1-32b-a3b-thinking"
+    adapter: "local_llmjp"
+    base_url: "${LLMJP_BASE_URL:-http://127.0.0.1:8002/v1}"
+    api_key_env: "LLMJP_API_KEY"
+    model: "${LLMJP_MODEL:-llm-jp-4.1-32b-a3b-thinking}"
+    timeout_sec: 300
+    enabled: true
+    default_for_merge: false
+    default_for_audit: true
+    capabilities:
+      supports_thinking_trace: true
+      supports_tool_calling: true
+      supports_web_search: false
+      supports_structured_outputs: true
+    data_policy:
+      origin_axis: "domestic_model"        # 国産オープン (NII / Apache 2.0)
+      execution_axis: "local"              # 別専用GPUマシン
+      cross_border_transfer: false
+      plan_tier: "local"
+      retention: false
+      training_use: false
+      pii_allowed: true
+      third_party_copyright_allowed: true
+
+  plamo_prime:
+    display_name: "PLaMo 3.1 Prime (medium)"
+    adapter: "plamo"
+    base_url: "${PLAMO_BASE_URL:-https://api.platform.preferredai.jp/v1}"
+    api_key_env: "PLAMO_API_KEY"
+    model: "plamo-3.1-prime"
+    reasoning_effort: "medium"
+    timeout_sec: 180
+    enabled: true
+    default_for_merge: false
+    default_for_web_research: true
+    capabilities:
+      supports_thinking_trace: true
+      supports_web_search: true            # web_search_options (temperature/tools併用不可、2コール分離必須)
+      supports_responses_api_deep_research: true
+      max_allowed_domains: 100
+      supports_structured_outputs: true
+    data_policy:
+      origin_axis: "domestic_model"        # 国産モデル (PFN)
+      execution_axis: "domestic_cloud"     # ※Web検索時は国外検索サービス(Brave等)経由
+      cross_border_transfer: true          # Web検索利用時は国外移転あり
+      plan_tier: "free"                    # Standard移行時は "standard", training_use: false へ更新
+      retention: true
+      training_use: true                   # Freeプランは学習対象
+      pii_allowed: false                   # Web検索/Deep Research含め個人情報不可
+      third_party_copyright_allowed: false
+
+  sarashina_llm:
+    display_name: "Sarashina3.2 mini thinking (low)"
+    adapter: "sarashina_llm"
+    base_url: "${SARASHINA_BASE_URL:-https://api.sarashina.ai/v1}"
+    api_key_env: "SARASHINA_API_KEY"
+    model: "${SARASHINA_LLM_MODEL:-sarashina3.2-mini-thinking}"
+    guardrail_model: "sarashina3-guard"
+    reasoning_effort: "low"
+    timeout_sec: 180
+    enabled: true
+    default_for_merge: true
+    capabilities:
+      supports_thinking_trace: true
+      supports_guardrail: true
+      supports_web_search: false
+      supports_structured_outputs: true
+    data_policy:
+      origin_axis: "domestic_model"
+      execution_axis: "domestic_cloud"
+      cross_border_transfer: false
+      plan_tier: "free_beta"
+      retention: true
+      training_use: true
+      pii_allowed: false
+      third_party_copyright_allowed: false
+
+# PLaMo Web検索 一次/準一次ソース優先ドメインフィルタ（最大100件）
+factcheck:
+  allowed_primary_domains:
+    - "go.jp"
+    - "e-stat.go.jp"
+    - "kantei.go.jp"
+    - "mof.go.jp"
+    - "mhlw.go.jp"
+    - "soumu.go.jp"
+    - "meti.go.jp"
+    - "moj.go.jp"
+    - "mext.go.jp"
+    - "mod.go.jp"
+    - "mofa.go.jp"
+    - "cao.go.jp"
+    - "digital.go.jp"
+    - "courts.go.jp"
+    - "shugiin.go.jp"
+    - "sangiin.go.jp"
+    - "kokkai.ndl.go.jp"
+    - "boj.or.jp"
+    - "ac.jp"
+    - "factcheckcenter.jp"
+    - "nhk.or.jp"
+    - "jiji.com"
+    - "kyodo.co.jp"
